@@ -43,12 +43,22 @@ const QRGenerator = () => {
     setInputText(e.target.value);
   };
 
-  const handleStylePresetChange = (presetOptions) => {
+  const handleStylePresetChange = (presetOptions, styleId) => {
     const newOptions = { ...qrOptions };
     Object.assign(newOptions.dotsOptions, presetOptions.dotsOptions);
     Object.assign(newOptions.cornersSquareOptions, presetOptions.cornersSquareOptions);
     Object.assign(newOptions.cornersDotOptions, presetOptions.cornersDotOptions);
+    
+    // Ensure corner dots color matches corner squares color
+    if (newOptions.cornersSquareOptions.color) {
+      newOptions.cornersDotOptions = { 
+        ...newOptions.cornersDotOptions, 
+        color: newOptions.cornersSquareOptions.color 
+      };
+    }
+    
     setQrOptions(newOptions);
+    setCurrentStyleId(styleId);
   };
 
   const handleOptionsChange = (newOptions) => {
@@ -75,9 +85,9 @@ const QRGenerator = () => {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="bg-white rounded-lg shadow-lg p-8">
+      <div className="bg-white rounded-lg shadow-lg p-4 sm:p-8">
         {/* Input Section */}
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <label htmlFor="qr-input" className="block text-lg font-medium text-gray-700 mb-3">
             Enter text or URL:
           </label>
@@ -86,26 +96,26 @@ const QRGenerator = () => {
             type="text"
             value={inputText}
             onChange={handleInputChange}
-            className="w-full px-4 py-3 text-lg border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-4 py-3 text-base sm:text-lg border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             placeholder="Enter text or URL to generate QR code..."
           />
         </div>
 
         {/* QR Code Display and Controls */}
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
           {/* QR Code Canvas */}
-          <div className="flex-1 flex flex-col items-center">
-            <div className="bg-gray-50 p-8 rounded-lg border-2 border-dashed border-gray-200 mb-6">
-              <div ref={canvasRef} className="flex justify-center items-center min-h-[300px] min-w-[300px]" />
+          <div className="flex-1 flex flex-col items-center w-full">
+            <div className="bg-gray-50 p-4 sm:p-8 rounded-lg border-2 border-dashed border-gray-200 mb-4 sm:mb-6 w-full max-w-sm">
+              <div ref={canvasRef} className="flex justify-center items-center w-full" style={{ minHeight: '250px', minWidth: '250px' }} />
             </div>
 
             {/* Action Buttons */}
-            <div className="flex space-x-4">
+            <div className="flex flex-wrap gap-2 sm:gap-4 justify-center w-full max-w-sm">
               <button
                 onClick={handleDownload}
-                className="flex items-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                className="flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm sm:text-base"
               >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 Download
@@ -113,13 +123,13 @@ const QRGenerator = () => {
 
               <button
                 onClick={handleCopy}
-                className={`flex items-center px-6 py-3 rounded-lg font-medium transition-colors ${
+                className={`flex items-center px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-medium transition-colors text-sm sm:text-base ${
                   copySuccess 
                     ? 'bg-green-600 text-white' 
                     : 'bg-blue-600 text-white hover:bg-blue-700'
                 }`}
               >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {copySuccess ? (
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   ) : (
@@ -131,21 +141,33 @@ const QRGenerator = () => {
 
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="flex items-center px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+                className="flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium text-sm sm:text-base"
               >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v1m0 0h10a2 2 0 012 2v11a4 4 0 01-4 4H7z" />
                 </svg>
                 Style
               </button>
             </div>
+
+            {/* Mobile Style Presets - Show below QR code on mobile */}
+            <div className="block lg:hidden mt-6 w-full max-w-sm">
+              <StylePresets 
+                onStyleChange={handleStylePresetChange}
+                currentStyle={currentStyleId}
+                isMobile={true}
+              />
+            </div>
           </div>
 
-          {/* Style Presets Sidebar */}
-          <StylePresets 
-            onStyleChange={handleStylePresetChange}
-            currentStyle={currentStyleId}
-          />
+          {/* Desktop Style Presets Sidebar - Hidden on mobile */}
+          <div className="hidden lg:block">
+            <StylePresets 
+              onStyleChange={handleStylePresetChange}
+              currentStyle={currentStyleId}
+              isMobile={false}
+            />
+          </div>
         </div>
 
         {/* Style Modal */}
@@ -154,6 +176,7 @@ const QRGenerator = () => {
           onClose={() => setIsModalOpen(false)}
           qrOptions={qrOptions}
           onOptionsChange={handleOptionsChange}
+          inputText={inputText}
         />
       </div>
     </div>
