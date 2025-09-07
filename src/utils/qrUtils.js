@@ -1,15 +1,14 @@
-// Default QR code options
 export const defaultQROptions = {
-  width: 300,
-  height: 300,
+  width: 300,   
+  height: 300,  
   type: "svg",
   data: "https://example.com",
   image: "",
-  margin: 10,
+  margin: 10,     
   qrOptions: {
     typeNumber: 0,
     mode: "Byte",
-    errorCorrectionLevel: "Q"
+    errorCorrectionLevel: "H"  
   },
   imageOptions: {
     hideBackgroundDots: true,

@@ -65,18 +65,20 @@ const QRGenerator = () => {
     setQrOptions(newOptions);
   };
 
-  // Fixed download function - creates fresh QR code instance
   const handleDownload = () => {
     try {
-      // Create a fresh QR code instance specifically for download
+      // Create a fresh QR code instance specifically for download with ultra HD resolution
       const downloadQR = new QRCodeStyling({
         ...qrOptions,
+        width: 2000,  // Ultra HD resolution for download
+        height: 2000,
+        margin: 50,
         data: inputText || 'https://example.com'
       });
       
       // Download immediately
       downloadQR.download({
-        name: 'qrcode',
+        name: 'qrcode-hd',
         extension: 'png'
       });
     } catch (err) {
@@ -84,12 +86,14 @@ const QRGenerator = () => {
     }
   };
 
-  // Fixed copy function - creates fresh QR code instance
   const handleCopy = async () => {
     try {
-      // Create a fresh QR code instance specifically for copying
+      // Create a fresh QR code instance specifically for copying with ultra HD resolution
       const copyQR = new QRCodeStyling({
         ...qrOptions,
+        width: 2000,  // Ultra HD resolution for copy
+        height: 2000,
+        margin: 50,
         data: inputText || 'https://example.com'
       });
       
