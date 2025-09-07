@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import QRCodeStyling from 'qr-code-styling';
 import StyleModal from './StyleModal';
 import StylePresets from './StylePresets';
-import { defaultQROptions, downloadQR, copyToClipboard } from '../utils/qrUtils';
+import { defaultQROptions } from '../utils/qrUtils';
 
 const QRGenerator = () => {
   const [inputText, setInputText] = useState('https://example.com');
@@ -65,19 +65,41 @@ const QRGenerator = () => {
     setQrOptions(newOptions);
   };
 
+  // Fixed download function - creates fresh QR code instance
   const handleDownload = () => {
-    downloadQR(qrCodeRef.current, 'qrcode');
+    try {
+      // Create a fresh QR code instance specifically for download
+      const downloadQR = new QRCodeStyling({
+        ...qrOptions,
+        data: inputText || 'https://example.com'
+      });
+      
+      // Download immediately
+      downloadQR.download({
+        name: 'qrcode',
+        extension: 'png'
+      });
+    } catch (err) {
+      console.error('Failed to download QR code:', err);
+    }
   };
 
+  // Fixed copy function - creates fresh QR code instance
   const handleCopy = async () => {
     try {
-      if (qrCodeRef.current) {
-        const blob = await qrCodeRef.current.getRawData('png');
-        const item = new ClipboardItem({ 'image/png': blob });
-        await navigator.clipboard.write([item]);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
-      }
+      // Create a fresh QR code instance specifically for copying
+      const copyQR = new QRCodeStyling({
+        ...qrOptions,
+        data: inputText || 'https://example.com'
+      });
+      
+      // Get raw data and copy to clipboard
+      const blob = await copyQR.getRawData('png');
+      const item = new ClipboardItem({ 'image/png': blob });
+      await navigator.clipboard.write([item]);
+      
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       console.error('Failed to copy QR code:', err);
     }
