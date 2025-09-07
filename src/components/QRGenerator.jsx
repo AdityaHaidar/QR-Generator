@@ -21,7 +21,7 @@ const QRGenerator = () => {
     }
   }, []);
 
-  // Update QR code when options or text change
+  // BUG FIX 3: Force re-render QR code when options or text change
   useEffect(() => {
     if (qrCodeRef.current) {
       const updatedOptions = {
@@ -29,6 +29,16 @@ const QRGenerator = () => {
         data: inputText || 'https://example.com'
       };
       qrCodeRef.current.update(updatedOptions);
+      
+      // Force re-render to canvas to ensure it's always up to date
+      if (canvasRef.current) {
+        // Clear canvas first
+        canvasRef.current.innerHTML = '';
+        // Re-append to ensure fresh render
+        setTimeout(() => {
+          qrCodeRef.current.append(canvasRef.current);
+        }, 100);
+      }
     }
   }, [inputText, qrOptions]);
 
@@ -49,7 +59,7 @@ const QRGenerator = () => {
     Object.assign(newOptions.cornersSquareOptions, presetOptions.cornersSquareOptions);
     Object.assign(newOptions.cornersDotOptions, presetOptions.cornersDotOptions);
     
-    // Ensure corner dots color matches corner squares color
+    // BUG FIX 1: Ensure corner dots color matches corner squares color
     if (newOptions.cornersSquareOptions.color) {
       newOptions.cornersDotOptions = { 
         ...newOptions.cornersDotOptions, 
@@ -65,21 +75,114 @@ const QRGenerator = () => {
     setQrOptions(newOptions);
   };
 
+  // BUG FIX 3: Improved download function that ensures latest QR code
   const handleDownload = () => {
-    downloadQR(qrCodeRef.current, 'qrcode');
+    if (qrCodeRef.current) {
+      // Ensure the QR code is up to date before downloading
+      const updatedOptions = {
+        ...qrOptions,
+        data: inputText || 'https://example.com'
+      };
+      qrCodeRef.current.update(updatedOptions);
+      
+      // Small delay to ensure update is complete
+      setTimeout(() => {
+        downloadQR(qrCodeRef.current, 'qrcode');
+      }, 200);
+    }
   };
 
+  // BUG FIX 3 & 4: Improved copy function with iOS Safari support
   const handleCopy = async () => {
     try {
       if (qrCodeRef.current) {
-        const blob = await qrCodeRef.current.getRawData('png');
-        const item = new ClipboardItem({ 'image/png': blob });
-        await navigator.clipboard.write([item]);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
+        // Ensure the QR code is up to date before copying
+        const updatedOptions = {
+          ...qrOptions,
+          data: inputText || 'https://example.com'
+        };
+        qrCodeRef.current.update(updatedOptions);
+        
+        // Small delay to ensure update is complete
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        // Try multiple methods for better iOS Safari compatibility
+        try {
+          // Method 1: Modern Clipboard API with blob
+          const blob = await qrCodeRef.current.getRawData('png');
+          
+          // Check if ClipboardItem is available (not on older browsers)
+          if (typeof ClipboardItem !== 'undefined') {
+            const item = new ClipboardItem({ 'image/png': blob });
+            await navigator.clipboard.write([item]);
+          } else {
+            throw new Error('ClipboardItem not supported');
+          }
+          
+          setCopySuccess(true);
+          setTimeout(() => setCopySuccess(false), 2000);
+        } catch (clipboardError) {
+          console.log('Clipboard API failed, trying alternative method:', clipboardError);
+          
+          // Method 2: Fallback - Create canvas and try to copy
+          try {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 300;
+            canvas.height = 300;
+            
+            // Get image data URL
+            const dataUrl = await new Promise((resolve) => {
+              qrCodeRef.current.getRawData('png').then(blob => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(blob);
+              });
+            });
+            
+            // For iOS Safari, we'll show a message instead of trying to copy
+            if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+              // Create a temporary image element to show
+              const img = new Image();
+              img.src = dataUrl;
+              img.style.maxWidth = '300px';
+              img.style.maxHeight = '300px';
+              
+              // Create a new window/tab to show the image that user can manually save
+              const newWindow = window.open('', '_blank');
+              if (newWindow) {
+                newWindow.document.write(`
+                  <html>
+                    <head><title>QR Code - Long press to save</title></head>
+                    <body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;flex-direction:column;font-family:Arial,sans-serif;">
+                      <h2>Long press the QR code below to save it</h2>
+                      <img src="${dataUrl}" style="max-width:90vw;max-height:70vh;" alt="QR Code"/>
+                      <p style="margin-top:20px;text-align:center;color:#666;">On iOS: Long press the image above and select "Save to Photos"</p>
+                    </body>
+                  </html>
+                `);
+                newWindow.document.close();
+              }
+              
+              setCopySuccess(true);
+              setTimeout(() => setCopySuccess(false), 3000);
+            } else {
+              throw new Error('Copy not supported on this device');
+            }
+          } catch (fallbackError) {
+            console.error('All copy methods failed:', fallbackError);
+            
+            // Last resort: Download instead of copy
+            handleDownload();
+            
+            // Show a different message
+            alert('Copy to clipboard is not supported on this device. The QR code has been downloaded instead.');
+          }
+        }
       }
     } catch (err) {
       console.error('Failed to copy QR code:', err);
+      alert('Failed to copy QR code. Please try downloading instead.');
     }
   };
 
